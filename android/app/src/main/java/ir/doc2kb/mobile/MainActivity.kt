@@ -92,7 +92,7 @@ class MainActivity : Activity() {
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(match(), wrapContent()).apply { topMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(matchParent(), wrapContent()).apply { topMargin = dp(12) }
         }
         actions.addView(button("انتخاب فایل") { pickFiles() }, weight())
         actions.addView(button("عکس بگیر") { takePhoto() }, weight())
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             setTextIsSelectable(true)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             setBackgroundColor(0xFFE8EEF9.toInt())
-            layoutParams = LinearLayout.LayoutParams(match(), wrapContent()).apply { topMargin = dp(16) }
+            layoutParams = LinearLayout.LayoutParams(matchParent(), wrapContent()).apply { topMargin = dp(16) }
         }
         root.addView(output)
         output.text = "آدرس سرویس را تنظیم کنید، سپس فایل یا عکس انتخاب و آپلود کنید."
@@ -152,7 +152,7 @@ class MainActivity : Activity() {
             this.text = text
             textSize = 13f
             setTextColor(0xFF5B6B8C.toInt())
-            layoutParams = LinearLayout.LayoutParams(match(), wrapContent()).apply { topMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(matchParent(), wrapContent()).apply { topMargin = dp(12) }
         }
         root.addView(view, match())
         return view
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
             textSize = 14f
             setBackgroundColor(0xFFFFFFFF.toInt())
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            layoutParams = LinearLayout.LayoutParams(match(), wrapContent()).apply { topMargin = dp(4) }
+            layoutParams = LinearLayout.LayoutParams(matchParent(), wrapContent()).apply { topMargin = dp(4) }
         }
         root.addView(view, match())
         return view
@@ -180,7 +180,7 @@ class MainActivity : Activity() {
 
     private fun addButton(root: LinearLayout, text: String, click: () -> Unit): Button {
         val view = button(text, click).apply {
-            layoutParams = LinearLayout.LayoutParams(match(), wrapContent()).apply { topMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(matchParent(), wrapContent()).apply { topMargin = dp(8) }
         }
         root.addView(view, match())
         return view
