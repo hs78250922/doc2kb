@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+import os
+import platform
+import sys
 import threading
 from pathlib import Path
 from typing import Any
 
 from . import config
+
+# Pre-built PaddlePaddle wheels crash with SIGSEGV on Linux ARM64. Route
+# inference through ONNX Runtime there (PaddleOCR 3.x supports it natively).
+_IS_AARCH64 = sys.platform.startswith("linux") and platform.machine().lower() in (
+    "aarch64",
+    "arm64",
+)
+if _IS_AARCH64:
+    os.environ.setdefault("FLAGS_enable_pir_in_executor", "0")
+    os.environ.setdefault("FLAGS_enable_pir_api", "0")
+    os.environ.setdefault("FLAGS_use_mkldnn", "false")
 
 _engine: Any = None
 _engine_lang: str | None = None
@@ -15,7 +29,9 @@ _lock = threading.RLock()
 
 INSTALL_HINT = (
     "OCR محلی نیاز به PaddleOCR دارد: "
-    "python -m pip install paddlepaddle paddleocr  (ویندوز: install_ocr.bat، لینوکس: ./install_ocr.sh)"
+    "python -m pip install paddlepaddle paddleocr onnxruntime  "
+    "(ویندوز: install_ocr.bat، لینوکس: ./install_ocr.sh). "
+    "روی Linux ARM64 مسیر ONNX Runtime بهطور خودکار انتخاب میشود."
 )
 
 
@@ -37,6 +53,7 @@ def status() -> dict[str, Any]:
         "language": config.OCR_LANG,
         "loaded_lang": _engine_lang,
         "loaded": _engine is not None,
+        "engine": "onnxruntime" if _IS_AARCH64 else "paddle",
         "min_confidence": config.OCR_MIN_CONF,
         "last_error": _last_error,
     }
@@ -45,15 +62,19 @@ def status() -> dict[str, Any]:
 def _new_engine(lang: str) -> Any:
     import paddleocr  # type: ignore
 
+    base: dict[str, Any] = dict(lang=lang)
+    if _IS_AARCH64:
+        # PaddleOCR 3.x accepts these; 2.x will raise TypeError and fall back.
+        base.update(engine="onnxruntime", enable_hpi=False)
     attempts = (
         dict(
-            lang=lang,
+            base,
             use_doc_orientation_classify=False,
             use_doc_unwarping=False,
             use_textline_orientation=False,
         ),
-        dict(lang=lang, use_angle_cls=True),
-        dict(lang=lang),
+        dict(base, use_angle_cls=True),
+        dict(base),
     )
     last: Exception | None = None
     for kwargs in attempts:

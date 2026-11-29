@@ -34,7 +34,15 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 سپس سرویس را مجدداً راهاندازی کنید و `/api/ocr/status` را ببینید. زبان پیشفرض `fa` است؛
 اگر مدل فارسی در نسخهٔ نصبشده موجود نباشد، برنامه به `en` سقوط میکند و هشدار
-می دهد. تنظیمات با متغیرهای محیطی:
+می دهد.
+
+> **Linux ARM64 (مثل Raspberry Pi / Graviton / کانتینر Apple Silicon):** wheel
+> پیشساختهٔ PaddlePaddle 3.x روی inference دچار SIGSEGV میشود. adapter بهطور
+> خودکار از موتور `onnxruntime` استفاده میکند (`engine=onnxruntime`)؛ نصب
+> `onnxruntime` هم در اسکریپت نصب OCR گنجانده شده است. وضعیت در
+> `/api/ocr/status` فیلد `engine` را نشان میدهد.
+
+تنظیمات با متغیرهای محیطی:
 
 | متغیر | پیشفرض | توضیح |
 |---|---|---|
