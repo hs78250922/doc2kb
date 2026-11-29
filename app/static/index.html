@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>اسناد به هسته دانشی | Document → KB</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #172033; --panel2: #1d2942; --line: #2b3a5b;
+      --text: #e8eef9; --muted: #9fb0cd; --accent: #38bdf8; --good: #34d399;
+      --warn: #fbbf24; --bad: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: Vazirmatn, Tahoma, "Segoe UI", sans-serif; line-height: 1.7;
+    }
+    header {
+      padding: 22px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line);
+      background: linear-gradient(120deg, #101a30, #16233d);
+    }
+    h1 { margin: 0 0 6px; font-size: clamp(20px, 3vw, 30px); }
+    .sub { color: var(--muted); font-size: 14px; }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px;
+      border: 1px solid var(--line); background: var(--panel2); margin-top: 10px;
+    }
+    .badge.ok { color: var(--good); } .badge.bad { color: var(--warn); }
+    main { padding: 24px clamp(16px, 4vw, 48px) 60px; max-width: 1200px; margin: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.16);
+    }
+    .card.wide { grid-column: 1 / -1; }
+    h2 { margin: 0 0 14px; font-size: 18px; }
+    label { display: block; margin: 10px 0 5px; color: var(--muted); font-size: 13px; }
+    input, select, button, textarea {
+      font: inherit; color: var(--text); background: var(--panel2);
+      border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
+    }
+    input, select, textarea { width: 100%; }
+    textarea { min-height: 90px; resize: vertical; }
+    button {
+      cursor: pointer; background: #0e7490; border-color: #155e75; font-weight: 600;
+    }
+    button:hover { background: #0891b2; }
+    button.secondary { background: var(--panel2); border-color: var(--line); font-weight: 400; }
+    button.danger { background: #7f1d1d; border-color: #991b1b; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    .row > * { flex: 1 1 180px; }
+    .row button { flex: 0 0 auto; }
+    .drop {
+      border: 2px dashed var(--line); border-radius: 12px; padding: 26px 16px; text-align: center;
+      color: var(--muted); background: rgba(56,189,248,.04); margin-bottom: 10px; cursor: pointer;
+    }
+    .drop.hot { border-color: var(--accent); background: rgba(56,189,248,.12); }
+    .drop input { display: none; }
+    .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .chip { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    .status { font-weight: 600; } .status.ok { color: var(--good); }
+    .status.duplicate { color: var(--warn); } .status.error { color: var(--bad); }
+    .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+    .result {
+      background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px; margin-top: 10px;
+    }
+    .result-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .score { color: var(--accent); font-size: 12px; }
+    pre {
+      white-space: pre-wrap; word-break: break-word; max-height: 420px; overflow: auto;
+      background: #0b1324; border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 12px; direction: auto; text-align: left;
+    }
+    .doc-item { border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .doc-item:last-child { border-bottom: 0; }
+    .doc-title { font-weight: 600; }
+    .meta { color: var(--muted); font-size: 12px; }
+    .actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .actions button { padding: 5px 10px; font-size: 12px; }
+    a { color: var(--accent); }
+    .stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+    .stats b { color: var(--text); }
+  </style>
+</head>
+<body>
+<header>
+  <h1>اسناد و نقشههای صنعتی → متن قابل جستجو</h1>
+  <div class="sub">PDF، Word، Excel، تصاویر اسکنشده و نقشههای P&amp;ID/PFD — پردازش محلی، ذخیره در هسته دانشی BM25</div>
+  <div id="ocrBadge" class="badge">در حال بررسی OCR…</div>
+</header>
+
+<main>
+  <div class="card wide">
+    <div class="stats" id="stats">—</div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>۱. بارگذاری فایل</h2>
+      <div class="drop" id="drop">
+        فایلها را اینجا بکشید یا کلیک کنید
+        <input id="fileInput" type="file" multiple
+               accept=".pdf,.docx,.doc,.xlsx,.xlsm,.xls,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.txt,.md,.csv,.tsv,.json">
+      </div>
+      <div class="files" id="picked"></div>
+      <form id="uploadForm">
+        <label for="title">عنوان (اختیاری؛ برای چند فایل خالی بگذارید)</label>
+        <input id="title" name="title" placeholder="مثلاً مبانی طراحی واحد ۶۰۰">
+        <label for="tags">برچسبها (با کاما جدا کنید)</label>
+        <input id="tags" name="tags" placeholder="طراحی, فرآیند, واحد600">
+        <label for="mode">حالت استخراج</label>
+        <select id="mode" name="mode">
+          <option value="auto">خودکار (تشخیص نقشه)</option>
+          <option value="document">سند متنی</option>
+          <option value="diagram">نقشه فرآیند / P&amp;ID</option>
+        </select>
+        <div style="margin-top:14px"><button type="submit" id="uploadBtn">استخراج و ذخیره در هسته دانشی</button></div>
+      </form>
+      <div class="note">فایلهای تکراری بر اساس محتوا تشخیص داده میشوند و دوباره ذخیره نمیشوند.</div>
+    </section>
+
+    <section class="card">
+      <h2>۲. اسکن پوشه محلی</h2>
+      <form id="folderForm">
+        <label for="folder">مسیر پوشه روی همین رایانه</label>
+        <input id="folder" placeholder="مثلاً D:\\U600\\process document" required>
+        <div class="row" style="margin-top:8px">
+          <label style="margin:0"><input id="recursive" type="checkbox" checked style="width:auto"> شامل زیرپوشهها</label>
+          <select id="folderMode">
+            <option value="auto">خودکار</option>
+            <option value="document">سند متنی</option>
+            <option value="diagram">نقشه فرآیند</option>
+          </select>
+        </div>
+        <div style="margin-top:14px"><button type="submit" id="folderBtn">اسکن پوشه</button></div>
+      </form>
+      <div class="note">هیچ فایلی به بیرون ارسال نمیشود؛ فقط مسیر خوانده میشود.</div>
+    </section>
+
+    <section class="card wide">
+      <h2>نتیجهٔ پردازش</h2>
+      <div id="processResult" class="note">هنوز فایلی پردازش نشده است.</div>
+    </section>
+
+    <section class="card">
+      <h2>۳. جستجو در هسته دانشی</h2>
+      <form id="searchForm">
+        <label for="query">پرسش یا عبارت کلیدی</label>
+        <input id="query" placeholder="مثلاً C-6001 دمای راکتور" required>
+        <div class="row" style="margin-top:8px">
+          <input id="k" type="number" min="1" max="50" value="5" style="flex:0 0 90px">
+          <button type="submit" style="flex:1">جستجوی BM25</button>
+        </div>
+      </form>
+      <div id="searchResults"></div>
+    </section>
+
+    <section class="card">
+      <h2>۴. اسناد ذخیرهشده</h2>
+      <div class="actions" style="margin-bottom:10px">
+        <button class="secondary" id="reindexBtn">بازسازی ایندکس</button>
+        <a class="badge" href="/api/export/jsonl">دریافت JSONL</a>
+      </div>
+      <div id="docList" class="note">—</div>
+      <div id="docViewer" style="display:none">
+        <h3 id="docViewerTitle"></h3>
+        <pre id="docText"></pre>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let selectedFiles = [];
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+  return data;
+}
+
+function renderPicked() {
+  $("picked").innerHTML = selectedFiles.map(f =>
+    `<span class="chip">${esc(f.name)} · ${(f.size / 1024).toFixed(0)} KB</span>`).join("");
+}
+
+$("fileInput").addEventListener("change", (e) => {
+  selectedFiles = Array.from(e.target.files || []);
+  renderPicked();
+});
+const drop = $("drop");
+drop.addEventListener("click", () => $("fileInput").click());
+["dragenter", "dragover"].forEach((evt) => drop.addEventListener(evt, (e) => {
+  e.preventDefault(); drop.classList.add("hot");
+}));
+["dragleave", "drop"].forEach((evt) => drop.addEventListener(evt, (e) => {
+  e.preventDefault(); drop.classList.remove("hot");
+}));
+drop.addEventListener("drop", (e) => {
+  selectedFiles = Array.from(e.dataTransfer.files || []);
+  renderPicked();
+});
+
+async function loadStatus() {
+  try {
+    const s = await api("/api/ocr/status");
+    const badge = $("ocrBadge");
+    badge.classList.toggle("ok", !!s.available);
+    badge.classList.toggle("bad", !s.available);
+    badge.textContent = s.available
+      ? `PaddleOCR محلی آماده است (زبان: ${esc(s.loaded_lang || s.language)})`
+      : "PaddleOCR نصب نشده است — اسکنشدهها نیاز به OCR دارند";
+    if (!s.available && s.hint) badge.title = s.hint;
+  } catch (err) { $("ocrBadge").textContent = "وضعیت OCR نامشخص"; }
+}
+
+async function loadStats() {
+  const s = await api("/health");
+  const k = s.knowledge || {};
+  $("stats").innerHTML =
+    `<span>اسناد: <b>${k.documents || 0}</b></span>` +
+    `<span>تکهها: <b>${k.chunks || 0}</b></span>` +
+    `<span>کاراکترها: <b>${(k.characters || 0).toLocaleString("fa-IR")}</b></span>` +
+    `<span>نسخه: <b>${esc(s.version)}</b></span>`;
+}
+
+function renderProcess(data) {
+  const rows = (data.results || []).map(r => {
+    const meta = r.meta || {};
+    const warns = (r.warnings || []).map(w => `<div class="meta">${esc(w)}</div>`).join("");
+    return `<tr>
+      <td>${esc(r.filename)}</td>
+      <td class="status ${esc(r.status)}">${esc(r.status === "ok" ? "ذخیره شد" : r.status === "duplicate" ? "تکراری" : "خطا")}</td>
+      <td>${esc(meta.kind || "—")}</td>
+      <td>${esc(meta.char_count || r.document?.char_count || "—")}</td>
+      <td>${esc(meta.ocr_pages || 0)}</td>
+      <td>${esc(r.error || "")}${warns}</td>
+    </tr>`;
+  }).join("");
+  const header = data.added !== undefined
+    ? `پوشه اسکن شد: ${data.added.length} جدید / ${data.already_indexed} موجود / ${data.errors.length} خطا`
+    : "";
+  $("processResult").innerHTML = header +
+    (rows ? `<table><thead><tr><th>فایل</th><th>وضعیت</th><th>نوع</th><th>کاراکتر</th><th>صفحات OCR</th><th>توضیح</th></tr></thead><tbody>${rows}</tbody></table>`
+          : `<pre>${esc(JSON.stringify(data, null, 2))}</pre>`);
+}
+
+$("uploadForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!selectedFiles.length) { alert("لطفاً حداقل یک فایل انتخاب کنید."); return; }
+  $("uploadBtn").disabled = true;
+  $("uploadBtn").textContent = "در حال پردازش…";
+  const fd = new FormData();
+  selectedFiles.forEach(f => fd.append("files", f));
+  fd.append("title", $("title").value || "");
+  fd.append("tags", $("tags").value || "");
+  fd.append("mode", $("mode").value);
+  try {
+    renderProcess(await api("/api/ingest", { method: "POST", body: fd }));
+    await Promise.all([loadStats(), loadDocs()]);
+  } catch (err) { $("processResult").textContent = err.message; }
+  finally { $("uploadBtn").disabled = false; $("uploadBtn").textContent = "استخراج و ذخیره در هسته دانشی"; }
+});
+
+$("folderForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("folderBtn").disabled = true;
+  try {
+    const data = await api("/api/ingest/path", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: $("folder").value, recursive: $("recursive").checked, mode: $("folderMode").value })
+    });
+    renderProcess(data);
+    await Promise.all([loadStats(), loadDocs()]);
+  } catch (err) { $("processResult").textContent = err.message; }
+  finally { $("folderBtn").disabled = false; }
+});
+
+$("searchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = await api("/api/search", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query: $("query").value, k: Number($("k").value) || 5 })
+  });
+  $("searchResults").innerHTML = data.results.length
+    ? data.results.map(r => `<div class="result">
+        <div class="result-head"><strong>${esc(r.title)}</strong><span class="score">امتیاز ${esc(r.score)} · ${esc(r.kind)}</span></div>
+        <div class="meta">${esc(r.source)}</div>
+        <div>${esc(r.snippet)}</div>
+      </div>`).join("")
+    : `<div class="note">نتیجهای یافت نشد.</div>`;
+});
+
+async function loadDocs() {
+  const data = await api("/api/documents?limit=200");
+  $("docList").innerHTML = data.documents.length
+    ? data.documents.map(d => `<div class="doc-item">
+        <div class="doc-title">${esc(d.title)}</div>
+        <div class="meta">${esc(d.kind)} · ${esc(d.char_count)} کاراکتر · ${esc(d.chunks)} تکه · ${esc(d.created_at)}</div>
+        <div class="actions">
+          <button class="secondary" data-view="${esc(d.id)}">نمایش متن</button>
+          <button class="danger" data-del="${esc(d.id)}">حذف</button>
+        </div>
+      </div>`).join("")
+    : "هنوز سندی ذخیره نشده است.";
+  $("docList").querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", async () => {
+    const d = await api(`/api/documents/${encodeURIComponent(btn.dataset.view)}`);
+    $("docViewer").style.display = "block";
+    $("docViewerTitle").textContent = d.title;
+    $("docText").textContent = d.text;
+  }));
+  $("docList").querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", async () => {
+    if (!confirm("این سند از هسته دانشی حذف شود؟")) return;
+    await api(`/api/documents/${encodeURIComponent(btn.dataset.del)}`, { method: "DELETE" });
+    await Promise.all([loadStats(), loadDocs()]);
+  }));
+}
+
+$("reindexBtn").addEventListener("click", async () => {
+  await api("/api/reindex", { method: "POST" });
+  await loadStats();
+  alert("ایندکس بازسازی شد.");
+});
+
+loadStatus();
+loadStats();
+loadDocs();
+</script>
+</body>
+</html>

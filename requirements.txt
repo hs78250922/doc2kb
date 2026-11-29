@@ -1,0 +1,14 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pydantic>=2.0
+pymupdf>=1.24
+pillow>=10.0
+pandas>=2.0
+openpyxl>=3.1
+xlrd>=2.0
+python-docx>=1.1
+
+# نصب جداگانه (حجیم): ./install_ocr.sh یا install_ocr.bat
+# paddlepaddle>=3.0
+# paddleocr>=3.0
