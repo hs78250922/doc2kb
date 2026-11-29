@@ -3,6 +3,10 @@
 اپ اندرویدی که عکس/اسناد را از گوشی میفرستد به سرویس `doc2kb` روی کامپیوتر.
 OCR (PaddleOCR) و هسته دانشی BM25 همانجا اجرا میشود؛ گوشی فقط کلاینت است.
 
+## APK آماده
+آخرین APK ساختهشده توسط GitHub Actions:
+https://github.com/hs78250922/doc2kb/releases/download/android-latest/app-debug.apk
+
 ## پیشنیاز
 - Android Studio (ساخت با Gradle 8.7 / AGP 8.6 / Kotlin 2.0)
 - حداقل اندروید ۸ (API 26)
