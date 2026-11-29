@@ -19,8 +19,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
+      # Ubuntu runners already ship the Android SDK; setup-android@v3 tries the
+      # removed "tools" package and fails, so use the preinstalled sdkmanager.
       - name: Install Android SDK components
         run: |
           yes | sdkmanager --licenses >/dev/null || true
