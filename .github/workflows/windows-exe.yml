@@ -3,6 +3,13 @@ name: Build Windows EXE
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/windows-exe.yml"
+      - "requirements.txt"
+      - "run_app.py"
+      - "build_exe.bat"
+      - "app/**"
   workflow_dispatch:
 
 permissions:
