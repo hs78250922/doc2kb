@@ -28,6 +28,17 @@ python3 -m pip install -r requirements.txt
 python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
+### فایل اجرایی ویندوز (doc2kb.exe)
+
+خودکار: از بخش **Releases** مخزن، آخرین `doc2kb.exe` را از ریلیز
+`Windows latest` دانلود کنید (ساخت خودکار توسط Actions). فایل را در هر پوشه‌ای
+اجرا کنید؛ داده‌ها در پوشهٔ `data` کنار همان فایل ذخیره می‌شوند و مرورگر به‌صورت
+خودکار روی `http://127.0.0.1:8000` باز می‌شود.
+
+ساخت دستی روی ویندوز: فایل `build_exe.bat` را اجرا کنید (نیازمند Python 3.10+).
+خروجی: `dist\doc2kb.exe`. توجه: این فایل بدون PaddleOCR ساخته می‌شود؛ PDFهای
+اسکنی و تصاویر در نسخهٔ EXE پشتیبانی نمی‌شوند مگر آنکه RAGFlow تنظیم شده باشد.
+
 ### OCR (برای تصاویر اسکنشده و PDF اسکنی)
 ```bash
 ./install_ocr.sh               # ویندوز: install_ocr.bat
