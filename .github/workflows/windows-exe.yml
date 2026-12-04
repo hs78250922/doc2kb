@@ -1,0 +1,70 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - ".github/workflows/windows-exe.yml"
+      - "requirements.txt"
+      - "run_app.py"
+      - "build_exe.bat"
+      - "app/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Build doc2kb.exe
+        run: python -m PyInstaller --onefile --name doc2kb --add-data "app\static;app\static" run_app.py
+
+      - name: Smoke test the executable
+        env:
+          DOC2KB_DATA_DIR: ${{ runner.temp }}\doc2kb-smoke
+          PORT: "8123"
+        shell: pwsh
+        run: |
+          Start-Process -FilePath dist\doc2kb.exe -PassThru | ForEach-Object {
+            $ok = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 2
+              try {
+                $r = Invoke-WebRequest -Uri http://127.0.0.1:8123/health -UseBasicParsing
+                if ($r.StatusCode -eq 200) { $ok = $true; break }
+              } catch {}
+            }
+            Stop-Process -Id $_.Id -Force
+            if (-not $ok) { throw "doc2kb.exe did not answer /health" }
+            Write-Host "doc2kb.exe answered /health with 200"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doc2kb-windows-exe
+          path: dist/doc2kb.exe
+
+      - name: Publish EXE to GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: Windows latest
+          files: dist/doc2kb.exe
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

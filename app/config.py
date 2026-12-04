@@ -1,9 +1,16 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# When frozen (PyInstaller one-file EXE) keep data next to the executable
+# instead of inside the temporary extraction directory.
+ROOT = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parents[1]
+)
 PORT = int(os.getenv("PORT", "8000"))
 DATA_DIR = Path(os.getenv("DOC2KB_DATA_DIR", ROOT / "data")).expanduser().resolve()
 UPLOAD_DIR = DATA_DIR / "uploads"

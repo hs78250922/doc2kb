@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import socket
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -15,7 +14,6 @@ from pydantic import BaseModel, Field
 from . import __version__, config, db, extract, ingest, kb, ocr
 
 app = FastAPI(title="Document-to-Knowledge", version=__version__)
-# The Android client runs on a phone and talks to this LAN service over HTTP.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -62,31 +60,6 @@ def health() -> dict[str, Any]:
         "data_dir": str(config.DATA_DIR),
         "knowledge": kb.stats(),
         "ocr": ocr.status(),
-    }
-
-
-@app.get("/api/pair")
-def pair() -> dict[str, Any]:
-    """Suggested LAN URLs for the Android client on the same Wi-Fi."""
-    ips: list[str] = []
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.connect(("8.8.8.8", 80))
-        ips.append(sock.getsockname()[0])
-        sock.close()
-    except OSError:
-        pass
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ip = str(info[4][0])
-            if ip not in ips and not ip.startswith("127."):
-                ips.append(ip)
-    except OSError:
-        pass
-    return {
-        "urls": [f"http://{ip}:{config.PORT}" for ip in ips],
-        "port": config.PORT,
-        "note": "روی گوشی همان Wi-Fi آدرس LAN را وارد کن؛ سرویس با --host 0.0.0.0 اجرا شود.",
     }
 
 

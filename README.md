@@ -28,6 +28,17 @@ python3 -m pip install -r requirements.txt
 python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
+### فایل اجرایی ویندوز (doc2kb.exe)
+
+خودکار: از بخش **Releases** مخزن، آخرین `doc2kb.exe` را از ریلیز
+`Windows latest` دانلود کنید (ساخت خودکار توسط Actions). فایل را در هر پوشه‌ای
+اجرا کنید؛ داده‌ها در پوشهٔ `data` کنار همان فایل ذخیره می‌شوند و مرورگر به‌صورت
+خودکار روی `http://127.0.0.1:8000` باز می‌شود.
+
+ساخت دستی روی ویندوز: فایل `build_exe.bat` را اجرا کنید (نیازمند Python 3.10+).
+خروجی: `dist\doc2kb.exe`. توجه: این فایل بدون PaddleOCR ساخته می‌شود؛ PDFهای
+اسکنی و تصاویر در نسخهٔ EXE پشتیبانی نمی‌شوند مگر آنکه RAGFlow تنظیم شده باشد.
+
 ### OCR (برای تصاویر اسکنشده و PDF اسکنی)
 ```bash
 ./install_ocr.sh               # ویندوز: install_ocr.bat
@@ -78,12 +89,6 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 جستجوی BM25، و فهرست اسناد (نمایش متن / حذف / بازسازی ایندکس / دریافت JSONL).
 همه چیز محلی است؛ هیچ سندی به بیرون ارسال نمیشود.
 
-### کلاینت اندروید
-پوشهٔ `android/` یک اپ Kotlin (حداقل Android 8) است که عکس/اسناد را از گوشی
-آپلود میکند و همان سرویس را جستجو میکند. OCR و BM25 روی کامپیوتر اجرا میشود.
-سرویس با `--host 0.0.0.0` بالا میآید و `/api/pair` آدرس LAN را میدهد. جزئیات:
-[`android/README.md`](android/README.md).
-
 ---
 
 ## ۴. API
@@ -93,7 +98,6 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 | GET | `/health` | وضعیت، آمار دانشنامه، وضعیت OCR |
 | GET | `/api/formats` | پسوندهای پشتیبانی شده |
 | GET | `/api/ocr/status` | نصب/بارگیری بودن PaddleOCR و زبان آن |
-| GET | `/api/pair` | آدرسهای LAN پیشنهادی برای کلاینت اندروید |
 | POST | `/api/ingest` | آپلود multipart: `files` (چندتا)، `title`, `tags`, `mode` |
 | POST | `/api/ingest/path` | `{path, recursive, tags, mode}` — اسکن پوشه روی همان رایانه |
 | POST | `/api/search` | `{query, k}` — جستجوی BM25 روی تکهها |
