@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import socket
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -14,7 +15,14 @@ from pydantic import BaseModel, Field
 
 from . import __version__, config, db, extract, ingest, kb, ocr
 
-app = FastAPI(title="Document-to-Knowledge", version=__version__)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    db.init_db()
+    kb.rebuild()
+    yield
+
+
+app = FastAPI(title="Document-to-Knowledge", version=__version__, lifespan=lifespan)
 # The Android client runs on a phone and talks to this LAN service over HTTP.
 app.add_middleware(
     CORSMiddleware,
@@ -43,12 +51,6 @@ def _check_mode(mode: str) -> str:
     return mode
 
 
-@app.on_event("startup")
-def _startup() -> None:
-    db.init_db()
-    kb.rebuild()
-
-
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(config.STATIC_DIR / "index.html")
@@ -70,10 +72,9 @@ def pair() -> dict[str, Any]:
     """Suggested LAN URLs for the Android client on the same Wi-Fi."""
     ips: list[str] = []
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.connect(("8.8.8.8", 80))
-        ips.append(sock.getsockname()[0])
-        sock.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("8.8.8.8", 80))
+            ips.append(sock.getsockname()[0])
     except OSError:
         pass
     try:
@@ -120,10 +121,13 @@ async def api_ingest(
         data = await upload.read()
         name = upload.filename or "document"
         try:
-            result = ingest.ingest_bytes(name, data, title=title, tags=tags, mode=mode)
+            result = ingest.ingest_bytes(name, data, title=title, tags=tags, mode=mode,
+                                         rebuild=False)
             results.append({"filename": name, **result})
         except Exception as exc:  # noqa: BLE001 - report per-file failures
             results.append({"filename": name, "status": "error", "error": str(exc)})
+    if any(r.get("status") == "ok" for r in results):
+        kb.rebuild()
     return {"results": results, "stats": kb.stats()}
 
 

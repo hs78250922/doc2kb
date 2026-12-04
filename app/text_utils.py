@@ -17,7 +17,7 @@ _WORD = re.compile(r"[A-Za-z0-9_\u0600-\u06ff]+")
 
 STOPWORDS = {
     "و", "در", "به", "از", "با", "بر", "این", "آن", "که", "است", "are", "was",
-    "برای", "تا", "برای", "or", "and", "the", "of", "to", "in", "for", "with",
+    "برای", "تا", "or", "and", "the", "of", "to", "in", "for", "with",
     "una", "ها", "یک", "یکی", "هم", "همچنین", "اما", "اگر", "پس",
     "this", "that", "these", "those", "it", "is", "be", "by", "on", "at",
 }

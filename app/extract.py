@@ -43,36 +43,38 @@ def _extract_pdf(path: Path, mode: str) -> tuple[str, dict[str, Any], list[str]]
     except Exception as exc:  # noqa: BLE001
         raise RuntimeError("PDF support needs PyMuPDF: pip install pymupdf") from exc
 
-    doc = fitz.open(str(path))
     parts: list[str] = []
     warnings: list[str] = []
     diagrams: list[dict[str, Any]] = []
     ocr_pages = 0
-    for page_no, page in enumerate(doc, start=1):
-        native = page.get_text("text") or ""
-        if len(native.strip()) >= config.PDF_MIN_TEXT:
-            parts.append(f"[صفحه {page_no}]\n{native}" if len(doc) > 1 else native)
-            continue
-        try:
-            pixmap = page.get_pixmap(dpi=config.PDF_DPI, alpha=False)
-            from PIL import Image
+    page_count = 0
+    with fitz.open(str(path)) as doc:
+        page_count = doc.page_count
+        for page_no, page in enumerate(doc, start=1):
+            native = page.get_text("text") or ""
+            if len(native.strip()) >= config.PDF_MIN_TEXT:
+                parts.append(f"[صفحه {page_no}]\n{native}" if len(doc) > 1 else native)
+                continue
+            try:
+                pixmap = page.get_pixmap(dpi=config.PDF_DPI, alpha=False)
+                from PIL import Image
 
-            image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-            items = ocr.ocr_pil(image)
-            plain, meta, looks_diagram = diagram.analyze(items)
-            use_diagram = mode == "diagram" or (mode == "auto" and looks_diagram)
-            part = diagram.diagram_text(plain, meta) if use_diagram else plain
-            if not part.strip():
-                raise ValueError("OCR متنی پیدا نکرد")
-            parts.append(f"[صفحه {page_no}]\n{part}")
-            ocr_pages += 1
-            if use_diagram:
-                diagrams.append({"page": page_no, **meta})
-        except Exception as exc:  # noqa: BLE001
-            warnings.append(f"صفحه {page_no}: OCR ناموفق ({exc}). {ocr.INSTALL_HINT}")
-            if native.strip():
-                parts.append(f"[صفحه {page_no}]\n{native}")
-    return "\n\n".join(parts), {"pages": len(doc), "ocr_pages": ocr_pages,
+                image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+                items = ocr.ocr_pil(image)
+                plain, meta, looks_diagram = diagram.analyze(items)
+                use_diagram = mode == "diagram" or (mode == "auto" and looks_diagram)
+                part = diagram.diagram_text(plain, meta) if use_diagram else plain
+                if not part.strip():
+                    raise ValueError("OCR متنی پیدا نکرد")
+                parts.append(f"[صفحه {page_no}]\n{part}")
+                ocr_pages += 1
+                if use_diagram:
+                    diagrams.append({"page": page_no, **meta})
+            except Exception as exc:  # noqa: BLE001
+                warnings.append(f"صفحه {page_no}: OCR ناموفق ({exc}). {ocr.INSTALL_HINT}")
+                if native.strip():
+                    parts.append(f"[صفحه {page_no}]\n{native}")
+    return "\n\n".join(parts), {"pages": page_count, "ocr_pages": ocr_pages,
                                 "diagrams": diagrams}, warnings
 
 

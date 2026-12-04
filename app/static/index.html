@@ -290,6 +290,7 @@ $("folderForm").addEventListener("submit", async (e) => {
 
 $("searchForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  try {
   const data = await api("/api/search", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query: $("query").value, k: Number($("k").value) || 5 })
@@ -301,7 +302,11 @@ $("searchForm").addEventListener("submit", async (e) => {
         <div>${esc(r.snippet)}</div>
       </div>`).join("")
     : `<div class="note">نتیجهای یافت نشد.</div>`;
+  } catch (err) {
+    $("searchResults").innerHTML = `<div class="note">${esc(err.message)}</div>`;
+  }
 });
+
 
 async function loadDocs() {
   const data = await api("/api/documents?limit=200");
