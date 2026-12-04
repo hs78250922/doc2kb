@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from . import config, diagram, ocr
+from . import config, diagram, ocr, ragflow
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 EXCEL_EXT = {".xlsx", ".xlsm", ".xls"}
@@ -187,18 +187,44 @@ def extract_file(path: str | Path, mode: str = "auto") -> dict[str, Any]:
         raise ValueError("mode must be auto, document or diagram")
 
     warnings: list[str] = []
-    if suffix == ".pdf":
-        text, meta, warnings = _extract_pdf(p, mode)
-    elif suffix in IMAGE_EXT:
-        text, meta, warnings = _extract_image(p, mode)
-    elif suffix in EXCEL_EXT:
-        text, meta, warnings = _extract_excel(p)
-    elif suffix == ".docx":
-        text, meta, warnings = _extract_docx(p), {}, []
-    elif suffix == ".doc":
-        text, meta, warnings = _extract_doc(p)
-    else:
-        text, meta, warnings = _extract_text(p)
+    text: str | None = None
+    meta: dict[str, Any] = {}
+    ragflow_error: str | None = None
+    if ragflow.configured() and (
+        suffix in IMAGE_EXT or (suffix == ".pdf" and config.RAGFLOW_PDF_MODE == "always")
+    ):
+        try:
+            text, meta, warnings = ragflow.extract_document(p)
+        except Exception as exc:  # noqa: BLE001 - fall back to the local engine
+            ragflow_error = f"RAGFlow parse failed ({exc}); local engine used."
+            warnings = [ragflow_error]
+            text, meta = None, {}
+    if text is None:
+        if suffix == ".pdf":
+            text, meta, warnings = _extract_pdf(p, mode)
+            if ragflow_error:
+                warnings.append(ragflow_error)
+            if (
+                meta.get("ocr_pages", 0) > 0
+                and ragflow.configured()
+                and config.RAGFLOW_PDF_MODE != "off"
+            ):
+                try:
+                    text, meta, rf_warnings = ragflow.extract_document(p)
+                    warnings.append("PDF اسکنی با RAGFlow (DeepDOC) بازخوانی شد.")
+                    warnings.extend(rf_warnings)
+                except Exception as exc:  # noqa: BLE001 - keep the local result
+                    warnings.append(f"RAGFlow parse failed ({exc}); local result kept.")
+        elif suffix in IMAGE_EXT:
+            text, meta, warnings = _extract_image(p, mode)
+        elif suffix in EXCEL_EXT:
+            text, meta, warnings = _extract_excel(p)
+        elif suffix == ".docx":
+            text, meta, warnings = _extract_docx(p), {}, []
+        elif suffix == ".doc":
+            text, meta, warnings = _extract_doc(p)
+        else:
+            text, meta, warnings = _extract_text(p)
 
     text = _clean(text)
     if not text.strip():
