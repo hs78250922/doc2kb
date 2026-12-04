@@ -23,6 +23,16 @@ MAX_SHEET_ROWS = int(os.getenv("DOC2KB_MAX_SHEET_ROWS", "3000"))
 CHUNK_SIZE = int(os.getenv("DOC2KB_CHUNK_SIZE", "900"))
 CHUNK_OVERLAP = int(os.getenv("DOC2KB_CHUNK_OVERLAP", "150"))
 
+# Optional RAGFlow (https://github.com/infiniflow/ragflow) deep-parsing backend.
+# Disabled unless URL + API key are set; files sent there never leave that
+# self-hosted instance. PDF mode: auto = only scanned PDFs, always, off.
+RAGFLOW_URL = os.getenv("DOC2KB_RAGFLOW_URL", "").strip().rstrip("/")
+RAGFLOW_API_KEY = os.getenv("DOC2KB_RAGFLOW_API_KEY", "").strip()
+RAGFLOW_DATASET = os.getenv("DOC2KB_RAGFLOW_DATASET", "doc2kb").strip() or "doc2kb"
+RAGFLOW_PDF_MODE = os.getenv("DOC2KB_RAGFLOW_PDF_MODE", "auto").strip().lower()
+RAGFLOW_TIMEOUT = int(os.getenv("DOC2KB_RAGFLOW_TIMEOUT", "600"))
+RAGFLOW_POLL = float(os.getenv("DOC2KB_RAGFLOW_POLL", "2"))
+
 
 def ensure_dirs() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)

@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, config, db, extract, ingest, kb, ocr
+from . import __version__, config, db, extract, ingest, kb, ocr, ragflow
 
 app = FastAPI(title="Document-to-Knowledge", version=__version__)
 # The Android client runs on a phone and talks to this LAN service over HTTP.
@@ -95,6 +95,7 @@ def formats() -> dict[str, Any]:
     return {
         "extensions": extract.supported_extensions(),
         "ocr": ocr.status(),
+        "ragflow": ragflow.status(),
         "max_upload_mb": config.MAX_UPLOAD_BYTES // (1024 * 1024),
         "max_files": config.MAX_FILES_PER_REQUEST,
     }

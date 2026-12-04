@@ -1,7 +1,11 @@
+import json
 import os
 import tempfile
+import threading
 import unittest
+import urllib.parse
 import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 # Isolate tests before importing application modules (config reads env at import).
@@ -9,7 +13,7 @@ os.environ["DOC2KB_DATA_DIR"] = tempfile.mkdtemp(prefix="doc2kb-tests-")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import bm25, diagram, extract, main, text_utils  # noqa: E402
+from app import bm25, config, diagram, extract, main, ragflow, text_utils  # noqa: E402
 
 
 class TextAndBM25Tests(unittest.TestCase):
@@ -148,6 +152,118 @@ class APITests(unittest.TestCase):
             self.assertEqual(len(scanned.json()["added"]), 1)
             found = client.post("/api/search", json={"query": uid, "k": 3}).json()
             self.assertTrue(any(uid in (r["text"] or "") for r in found["results"]))
+
+
+class _FakeRagFlowHandler(BaseHTTPRequestHandler):
+    state = {"created": False, "doc_run": "RUNNING"}
+
+    def log_message(self, *args):
+        pass
+
+    def _json(self, payload, status=200):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path.endswith("/chunks") and "documents/doc1" in path:
+            self._json({"code": 0, "total": 2, "data": [
+                {"content": "راکتور C-6001 دمای 400 درجه"},
+                {"content": "تگ T-6001 ثبت شد"},
+            ]})
+        elif path == "/api/v1/datasets":
+            if _FakeRagFlowHandler.state["created"]:
+                self._json({"code": 0, "data": [{"id": "ds1", "name": "doc2kb-test"}]})
+            else:
+                self._json({"code": 0, "data": []})
+        elif path == "/api/v1/datasets/ds1/documents":
+            run = _FakeRagFlowHandler.state["doc_run"]
+            if run == "RUNNING":
+                _FakeRagFlowHandler.state["doc_run"] = "DONE"
+            self._json({"code": 0, "data": [{"id": "doc1", "run": run}]})
+        else:
+            self._json({"code": 102, "message": "not found"}, 404)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length:
+            self.rfile.read(length)
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/v1/datasets":
+            _FakeRagFlowHandler.state["created"] = True
+            self._json({"code": 0, "data": {"id": "ds1", "name": "doc2kb-test"}})
+        elif path == "/api/v1/datasets/ds1/documents":
+            self._json({"code": 0, "data": [{"id": "doc1", "run": "UNSTART"}]})
+        elif path == "/api/v1/datasets/ds1/chunks":
+            self._json({"code": 0})
+        else:
+            self._json({"code": 102, "message": "not found"}, 404)
+
+
+class RagFlowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), _FakeRagFlowHandler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls._old = (
+            config.RAGFLOW_URL, config.RAGFLOW_API_KEY, config.RAGFLOW_DATASET,
+            config.RAGFLOW_PDF_MODE, config.RAGFLOW_TIMEOUT, config.RAGFLOW_POLL,
+        )
+        config.RAGFLOW_URL = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        config.RAGFLOW_API_KEY = "test-key"
+        config.RAGFLOW_DATASET = "doc2kb-test"
+        config.RAGFLOW_PDF_MODE = "always"
+        config.RAGFLOW_TIMEOUT = 30
+        config.RAGFLOW_POLL = 0.05
+
+    @classmethod
+    def tearDownClass(cls):
+        (
+            config.RAGFLOW_URL, config.RAGFLOW_API_KEY, config.RAGFLOW_DATASET,
+            config.RAGFLOW_PDF_MODE, config.RAGFLOW_TIMEOUT, config.RAGFLOW_POLL,
+        ) = cls._old
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    @staticmethod
+    def _make_pdf(path):
+        try:
+            import pymupdf as fitz
+        except ImportError:
+            import fitz
+        doc = fitz.open()
+        page = doc.new_page()
+        page.insert_text((50, 50), "Scanned C-6001 tag")
+        doc.save(path)
+        doc.close()
+
+    def test_ragflow_deep_parse(self):
+        self.assertTrue(ragflow.configured())
+        tmp = Path(tempfile.mkdtemp(prefix="doc2kb-rf-"))
+        pdf_path = tmp / "scan.pdf"
+        self._make_pdf(pdf_path)
+        result = extract.extract_file(pdf_path)
+        self.assertEqual(result["meta"]["parser"], "ragflow")
+        self.assertIn("راکتور C-6001", result["text"])
+        self.assertEqual(result["meta"]["ragflow_chunks"], 2)
+
+    def test_fallback_to_local_engine(self):
+        original_url = config.RAGFLOW_URL
+        try:
+            config.RAGFLOW_URL = "http://127.0.0.1:1"
+            tmp = Path(tempfile.mkdtemp(prefix="doc2kb-rf2-"))
+            pdf_path = tmp / "scan.pdf"
+            self._make_pdf(pdf_path)
+            result = extract.extract_file(pdf_path)
+            self.assertNotEqual(result["meta"].get("parser"), "ragflow")
+            self.assertIn("C-6001", result["text"])
+            self.assertTrue(any("RAGFlow" in w for w in result["warnings"]))
+        finally:
+            config.RAGFLOW_URL = original_url
 
 
 if __name__ == "__main__":

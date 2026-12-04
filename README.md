@@ -44,6 +44,24 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 تنظیمات با متغیرهای محیطی:
 
+### اسکن دقیق با RAGFlow (اختیاری)
+
+برای PDFهای اسکنی و تصاویر می‌توانید از موتور **DeepDOC** پروژهٔ
+[RAGFlow](https://github.com/infiniflow/ragflow) (تشخیص layout و جدول) به‌عنوان
+بک‌اند پارس استفاده کنید. RAGFlow را با docker بالا بیاورید، از بخش API کلید
+بگیرید و متغیرهای `DOC2KB_RAGFLOW_URL` و `DOC2KB_RAGFLOW_API_KEY` را تنظیم کنید.
+از آن پس:
+
+- تصاویر و PDFهای اسکنی به RAGFlow ارسال می‌شوند (`layout_recognize: DeepDOC`).
+- PDFهای بومی (متن‌دار) همچنان محلی و فوری پارس می‌شوند؛ اگر صفحه‌ای OCR بخواهد،
+  نتیجهٔ RAGFlow جایگزین می‌شود (`DOC2KB_RAGFLOW_PDF_MODE=auto`).
+- اگر RAGFlow در دسترس نباشد، به‌صورت خودکار به موتور محلی (PaddleOCR) برمی‌گردیم
+  و در `warnings` گزارش می‌شود. وضعیت در `/api/formats` فیلد `ragflow` است.
+
+> توجه: این قابلیت اختیاری است؛ فایل‌های ارسالی به سرور self-hosted خودتان
+> می‌روند. بدون تنظیم این متغیرها هیچ داده‌ای از دستگاه خارج نمی‌شود.
+
+
 | متغیر | پیشفرض | توضیح |
 |---|---|---|
 | `DOC2KB_OCR_LANG` | `fa` | زبان PaddleOCR |
@@ -51,6 +69,11 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 | `DOC2KB_PDF_DPI` | `200` | DPI رندر صفحات اسکنی |
 | `DOC2KB_DATA_DIR` | `./data` | محل دیتابیس و فایلهای آپلودشده |
 | `DOC2KB_CHUNK_SIZE` | `900` | اندازهٔ تکههای بازیابی |
+| `DOC2KB_RAGFLOW_URL` | خالی | آدرس سرویس RAGFlow (مثلاً `http://127.0.0.1:9380`) — خالی = غیرفعال |
+| `DOC2KB_RAGFLOW_API_KEY` | خالی | کلید API ثبت‌شده در RAGFlow |
+| `DOC2KB_RAGFLOW_DATASET` | `doc2kb` | نام dataset در RAGFlow (خودکار ساخته می‌شود) |
+| `DOC2KB_RAGFLOW_PDF_MODE` | `auto` | `auto`: فقط PDF اسکنی / `always`: همهٔ PDFها / `off` |
+| `DOC2KB_RAGFLOW_TIMEOUT` | `600` | مهلت انتظار پارس RAGFlow (ثانیه) |
 
 ---
 
