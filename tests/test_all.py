@@ -96,8 +96,6 @@ class APITests(unittest.TestCase):
             self.assertIn("ocr", health.json())
             formats = client.get("/api/formats").json()
             self.assertIn(".pdf", formats["extensions"])
-            pair = client.get("/api/pair").json()
-            self.assertIsInstance(pair["urls"], list)
 
             uid = uuid.uuid4().hex[:8]
             content = f"راکتور {uid} دمای 400 درجه دارد".encode("utf-8")

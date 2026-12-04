@@ -78,12 +78,6 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 جستجوی BM25، و فهرست اسناد (نمایش متن / حذف / بازسازی ایندکس / دریافت JSONL).
 همه چیز محلی است؛ هیچ سندی به بیرون ارسال نمیشود.
 
-### کلاینت اندروید
-پوشهٔ `android/` یک اپ Kotlin (حداقل Android 8) است که عکس/اسناد را از گوشی
-آپلود میکند و همان سرویس را جستجو میکند. OCR و BM25 روی کامپیوتر اجرا میشود.
-سرویس با `--host 0.0.0.0` بالا میآید و `/api/pair` آدرس LAN را میدهد. جزئیات:
-[`android/README.md`](android/README.md).
-
 ---
 
 ## ۴. API
@@ -93,7 +87,6 @@ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 | GET | `/health` | وضعیت، آمار دانشنامه، وضعیت OCR |
 | GET | `/api/formats` | پسوندهای پشتیبانی شده |
 | GET | `/api/ocr/status` | نصب/بارگیری بودن PaddleOCR و زبان آن |
-| GET | `/api/pair` | آدرسهای LAN پیشنهادی برای کلاینت اندروید |
 | POST | `/api/ingest` | آپلود multipart: `files` (چندتا)، `title`, `tags`, `mode` |
 | POST | `/api/ingest/path` | `{path, recursive, tags, mode}` — اسکن پوشه روی همان رایانه |
 | POST | `/api/search` | `{query, k}` — جستجوی BM25 روی تکهها |
