@@ -26,6 +26,7 @@ def ingest_bytes(
     title: str | None = None,
     tags: str = "",
     mode: str = "auto",
+    rebuild: bool = True,
 ) -> dict[str, Any]:
     name = _safe_name(filename)
     suffix = Path(name).suffix.lower()
@@ -62,7 +63,7 @@ def ingest_bytes(
             "tags": tags,
             "meta": {**result["meta"], "stored_path": str(stored), "original_name": name},
         }
-        doc, created = kb.add_document(payload)
+        doc, created = kb.add_document(payload, rebuild=rebuild)
         return {
             "status": "ok" if created else "duplicate",
             "document": doc,
@@ -126,7 +127,7 @@ def ingest_path(
                 "tags": tags,
                 "meta": {**result["meta"], "path": str(p)},
             }
-            doc, created = kb.add_document(payload)
+            doc, created = kb.add_document(payload, rebuild=False)
             if created:
                 added.append(doc)
             else:
@@ -134,6 +135,9 @@ def ingest_path(
         except Exception as exc:  # noqa: BLE001 - one bad file must not stop the scan
             if len(errors) < MAX_SCAN_REPORT:
                 errors.append({"path": str(p), "error": str(exc)})
+
+    if added:
+        kb.rebuild()
 
     return {
         "root": str(root),

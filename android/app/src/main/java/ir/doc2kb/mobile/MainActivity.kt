@@ -100,6 +100,10 @@ class MainActivity : Activity() {
         root.addView(actions, match())
 
         pickedText = addLabel(root, "هیچ فایلی انتخاب نشده است")
+        addButton(root, "پاک کردن انتخاب‌ها") {
+            selected.clear()
+            refreshPicked()
+        }
         addButton(root, "وضعیت OCR") { ocrStatus() }
 
         addLabel(root, "جستجو در هسته دانشی")

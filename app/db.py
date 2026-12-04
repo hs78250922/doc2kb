@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Iterator
 
 from . import config, text_utils
 
@@ -35,14 +36,19 @@ CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);
 """
 
 
-def _connect() -> sqlite3.Connection:
+@contextmanager
+def _connect() -> Iterator[sqlite3.Connection]:
     config.ensure_dirs()
     conn = sqlite3.connect(config.DB_PATH, timeout=30)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript(SCHEMA)
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.executescript(SCHEMA)
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def _doc(row: sqlite3.Row, chunk_count: int | None = None) -> dict[str, Any]:
@@ -123,7 +129,11 @@ def add_document(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         )
         created = cur.rowcount == 1
         if not created:
-            row = conn.execute("SELECT * FROM documents WHERE source=?", (source,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM documents WHERE source=? OR id=?", (source, doc_id)
+            ).fetchone()
+            if row is None:
+                raise ValueError(f"document insert ignored but not found: {source}")
             count = conn.execute("SELECT COUNT(*) FROM chunks WHERE doc_id=?", (row["id"],)).fetchone()[0]
             return _doc(row, int(count)), False
         conn.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))

@@ -13,15 +13,19 @@ _lock = threading.RLock()
 _index = BM25Index()
 
 
-def rebuild() -> None:
+def _rebuild() -> None:
     with _lock:
         _index.build(db.all_chunks())
 
 
-def add_document(payload: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+def rebuild() -> None:
+    _rebuild()
+
+
+def add_document(payload: dict[str, Any], rebuild: bool = True) -> tuple[dict[str, Any], bool]:
     doc, created = db.add_document(payload)
-    if created:
-        rebuild()
+    if created and rebuild:
+        _rebuild()
     return doc, created
 
 
